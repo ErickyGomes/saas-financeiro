@@ -1,0 +1,28 @@
+{
+  "name": "saas-financeiro",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @saas-financeiro/llm && npm run build -w @saas-financeiro/api && npm run build -w @saas-financeiro/web",
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev -w @saas-financeiro/api\" \"npm run dev -w @saas-financeiro/web\"",
+    "dev:api": "npm run dev -w @saas-financeiro/api",
+    "dev:web": "npm run dev -w @saas-financeiro/web",
+    "db:migrate": "npm run prisma:migrate -w @saas-financeiro/api",
+    "db:seed": "npm run prisma:seed -w @saas-financeiro/api",
+    "db:generate": "npm run prisma:generate -w @saas-financeiro/api",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "review:flows": "node -e \"console.log('Checklists: AGENTS.md + .cursor/rules/*.mdc — usar em PR antes de release.')\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,223 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MemberRole {
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum AccountType {
+  CHECKING
+  SAVINGS
+  CREDIT
+  INVESTMENT
+  OTHER
+}
+
+enum CategoryType {
+  INCOME
+  EXPENSE
+}
+
+enum ReconciliationStatus {
+  PENDING
+  CLEARED
+}
+
+model User {
+  id              String   @id @default(uuid())
+  email           String   @unique
+  passwordHash    String   @map("password_hash")
+  name            String?
+  themePreference String?  @map("theme_preference")
+  locale          String?  @default("pt")
+  platformSupport Boolean  @default(false) @map("platform_support")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  memberships OrganizationMember[]
+}
+
+model Organization {
+  id               String   @id @default(uuid())
+  name             String
+  timezone         String   @default("America/Sao_Paulo")
+  currencyDefault  String   @default("BRL") @map("currency_default")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  members     OrganizationMember[]
+  accounts    Account[]
+  categories  Category[]
+  transactions          Transaction[]
+  auditLogs             AuditLog[]
+  transactionAttachments TransactionAttachment[]
+  importJobs            ImportJob[]
+  invites               OrganizationInvite[]
+  featureOverrides      OrganizationFeatureOverride[]
+}
+
+model OrganizationMember {
+  id             String       @id @default(uuid())
+  organizationId String       @map("organization_id")
+  userId         String       @map("user_id")
+  role           MemberRole   @default(VIEWER)
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+model Account {
+  id                  String    @id @default(uuid())
+  organizationId      String    @map("organization_id")
+  name                String
+  type                AccountType @default(CHECKING)
+  currencyCode        String    @default("BRL") @map("currency_code")
+  openingBalanceCents Int       @default(0) @map("opening_balance_cents")
+  openingBalanceAt    DateTime? @map("opening_balance_at")
+  deletedAt           DateTime? @map("deleted_at")
+  version             Int       @default(1)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@index([organizationId])
+}
+
+model Category {
+  id             String       @id @default(uuid())
+  organizationId String       @map("organization_id")
+  name           String
+  type           CategoryType
+  color          String?
+  deletedAt      DateTime?    @map("deleted_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@index([organizationId])
+}
+
+model Transaction {
+  id                    String               @id @default(uuid())
+  organizationId      String               @map("organization_id")
+  accountId           String               @map("account_id")
+  categoryId          String?              @map("category_id")
+  amountCents         Int                  @map("amount_cents")
+  currencyCode        String               @default("BRL") @map("currency_code")
+  occurredAt          DateTime             @map("occurred_at")
+  description         String               @default("")
+  reconciliationStatus ReconciliationStatus @default(PENDING) @map("reconciliation_status")
+  transferId          String?              @map("transfer_id")
+  clientMutationId    String?              @map("client_mutation_id")
+  deletedAt           DateTime?            @map("deleted_at")
+  version             Int                  @default(1)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  account      Account      @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  category     Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  attachments  TransactionAttachment[]
+
+  @@unique([organizationId, clientMutationId])
+  @@index([organizationId, occurredAt])
+  @@index([transferId])
+}
+
+model AuditLog {
+  id                   String   @id @default(uuid())
+  organizationId       String?  @map("organization_id")
+  actorUserId          String   @map("actor_user_id")
+  impersonatorUserId   String?  @map("impersonator_user_id")
+  entityType           String   @map("entity_type")
+  entityId             String   @map("entity_id")
+  action               String
+  payloadBefore        Json?    @map("payload_before")
+  occurredAt           DateTime @default(now()) @map("occurred_at")
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+}
+
+model TransactionAttachment {
+  id             String   @id @default(uuid())
+  organizationId String   @map("organization_id")
+  transactionId  String   @map("transaction_id")
+  storagePath    String   @map("storage_path")
+  fileName       String   @map("file_name")
+  mimeType       String   @map("mime_type")
+  sizeBytes      Int      @map("size_bytes")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  transaction  Transaction  @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([transactionId])
+}
+
+enum ImportJobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  DLQ
+}
+
+model ImportJob {
+  id             String          @id @default(uuid())
+  organizationId String          @map("organization_id")
+  storagePath    String          @map("storage_path")
+  format         String?
+  status         ImportJobStatus @default(PENDING)
+  errorMessage   String?         @map("error_message")
+  lineErrors     Json?           @map("line_errors")
+  attemptCount   Int             @default(0) @map("attempt_count")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+}
+
+model OrganizationInvite {
+  id             String    @id @default(uuid())
+  organizationId String    @map("organization_id")
+  email          String
+  role           MemberRole @default(VIEWER)
+  token          String    @unique
+  expiresAt      DateTime  @map("expires_at")
+  acceptedAt     DateTime? @map("accepted_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, email])
+}
+
+model OrganizationFeatureOverride {
+  id             String   @id @default(uuid())
+  organizationId String   @map("organization_id")
+  flagKey        String   @map("flag_key")
+  enabled        Boolean
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, flagKey])
+}
+
+model FeatureFlag {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  enabled   Boolean  @default(true)
+  updatedAt DateTime @updatedAt @map("updated_at")
+}

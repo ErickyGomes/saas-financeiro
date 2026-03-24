@@ -1,0 +1,12 @@
+node_modules
+dist
+.next
+.env
+.env.local
+# Permitir URL de dev do Prisma (apenas Postgres local do Compose)
+!apps/api/prisma/.env
+*.log
+coverage
+.turbo
+.prisma
+apps/api/generated

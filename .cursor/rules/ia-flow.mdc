@@ -1,0 +1,9 @@
+---
+description: Rotas e pacote LLM / Ollama
+globs: apps/api/src/ai/**/*.ts,packages/llm/**/*.ts
+---
+
+- Sanitizar input do utilizador (`sanitizeUserText`); delimitadores em `callOllamaJson`.
+- Guardrail sem dados: não chamar Ollama se agregados vazios.
+- Modelo narrativo: `OLLAMA_MODEL_NARRATIVE`; truncagem: `truncateAggregatesTopN`.
+- SSE em `POST /ai/ask-stream`; throttling composto IP+org no `TenantIpThrottlerGuard`.

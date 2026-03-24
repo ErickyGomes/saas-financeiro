@@ -1,0 +1,16 @@
+{
+  "name": "@saas-financeiro/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./tokens.css",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "exports": {
+    ".": "./tokens.css",
+    "./tokens.css": "./tokens.css"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.1"
+  }
+}

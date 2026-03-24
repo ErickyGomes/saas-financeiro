@@ -1,0 +1,8 @@
+---
+description: Revisão multi-tenant e RLS
+globs: apps/api/**/*.ts
+---
+
+- Garantir `organization_id` em queries de negócio e cabeçalho `X-Organization-Id` nas rotas tenant.
+- Personificação só com `User.platformSupport` + JWT `imp`; auditoria com `impersonatorUserId`.
+- Não enviar dados de outros tenants a Ollama; só agregados do tenant corrente.
